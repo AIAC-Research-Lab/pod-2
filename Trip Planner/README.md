@@ -161,13 +161,19 @@ Trip Planner/
 ├── tests/                     # Mock-based Python test suite
 ├── travel_tools/              # Discovery, transport, lodging, weather, budget
 ├── .env.example
+├── .gitignore                 # Project-local secret/build/data exclusions
 ├── requirements.txt
 └── README.md
 ```
 
-The `.github/workflows/` directory is at repository root because GitHub Actions
-does not discover workflows nested under `Trip Planner/`. Its workflow runs
-commands in the project directory.
+The existing code uses `ai_agent/` and `backend/` for agent and database
+responsibilities; separate `agents/` or `database/` folders would duplicate the
+current structure and are intentionally not added.
+
+The project is intentionally kept in this one folder. No GitHub Actions
+workflow is included: GitHub only discovers workflows under the repository-root
+`.github/workflows/`, not under this folder. See the local validation commands
+below; do not add a nested workflow and assume it will run.
 
 ## G. AI planning workflow
 
@@ -294,8 +300,8 @@ endpoints or deploying at scale.
 
 ## L. Installation and local development
 
-Requirements: Python 3.10 or newer (Python 3.11 is used in CI), Node.js 20 or
-newer, and npm. From the repository root:
+Requirements: Python 3.10 or newer (Python 3.11 was validated for this
+project), Node.js 20 or newer, and npm. From the repository root:
 
 ```bash
 cd "Trip Planner"
@@ -363,12 +369,43 @@ npm run build
 ```
 
 `npm run build` runs the TypeScript build/check and Vite production build.
-GitHub Actions runs the Python suite, Python compilation, isolated backend
-demo, frontend tests, and production build. It does not call live providers.
+The Python and frontend test suites use mocks and do not call live providers.
+This single-folder repository currently has no GitHub Actions workflow, so run
+the commands above to validate changes locally.
 
 An optional live Groq test exists and is skipped unless explicitly enabled;
 it sends a real request and may incur provider usage. Do not enable it in
-routine CI.
+routine validation.
+
+## Troubleshooting
+
+- **API startup or database health fails:** start Uvicorn from `Trip Planner/`,
+  activate its Python environment, and verify that the directory containing
+  `DB_PATH` is writable. The default database is created at
+  `data/travel_planner.db` relative to this project folder.
+- **The frontend cannot reach `/api`:** run FastAPI on `127.0.0.1:8000` and
+  Vite on `127.0.0.1:5173`; the Vite development proxy targets that API port.
+  Check the API directly at `/api/health`.
+- **AI planning is unavailable:** configure `GROQ_API_KEY` in the project
+  `.env`, verify `GROQ_MODEL` is supported by the account, and restart FastAPI.
+  Other pages can still load without the Groq key.
+- **Flights are unavailable:** set both Amadeus credentials on the backend.
+  Requests use the test environment by default; test offers can be incomplete
+  or cached and are not bookable. Missing credentials/provider results are not
+  replaced with invented fares.
+- **Discovery or accommodation search returns no results or errors:** public
+  Nominatim/Overpass services can be rate-limited or incomplete. Retry later,
+  reduce the query scope, and check provider status/source messages. Empty
+  mapped results do not prove that no real-world places exist.
+- **Weather is absent or simulated:** set a valid `WEATHER_API_KEY` for
+  OpenWeatherMap. Treat fallback data as simulated and long-range forecasts as
+  uncertain.
+- **Frontend dependencies or tests behave unexpectedly:** from
+  `Trip Planner/frontend/`, run `npm ci` to restore exactly the lockfile
+  dependencies, then run `npm test` and `npm run build`.
+- **Python imports or tests fail after changing directories:** run Python
+  commands from `Trip Planner/` with the project virtual environment active.
+  Do not run API modules from a separate package directory.
 
 ## N. Team roles and contribution areas
 
@@ -381,21 +418,26 @@ individual contributor names are published here.
 | Member 2 — Travel Tools | Travel provider adapters, destinations, weather, transport, accommodation discovery, routing, budget |
 | Member 3 — Backend & Database | FastAPI contracts/services, SQLite schema and migrations, persistence, backend tests |
 | Member 4 — Frontend | React/TypeScript Fieldnotes UI, trip planning, discovery, transport, stays, itinerary, saved trips |
-| Shared integration | Provider configuration, adapters, cross-module contracts, documentation, tests, and CI |
+| Shared integration | Provider configuration, adapters, cross-module contracts, documentation, and verification |
 
 See [DEVELOPMENT_WORKFLOW.md](docs/DEVELOPMENT_WORKFLOW.md) for the branch,
 review, test, and release workflow.
 
-## O. Git and CI workflow
+## O. Git and validation workflow
 
 - Work from a topic branch and keep changes scoped to a feature or fix.
 - Avoid committing `.env`, local SQLite data, dependency folders, or generated
-  output; root `.gitignore` protects these by default.
+  output; `Trip Planner/.gitignore` protects these project-local paths.
 - Add or update focused tests with behavior changes, then run the relevant
   Python and frontend checks.
 - Open a pull request against `main`; review API contracts and provider honesty
   alongside UI behavior.
-- Root `.github/workflows/backend-tests.yml` runs the full automated checks.
+
+There is no committed GitHub Actions workflow. GitHub does not discover a
+workflow nested inside `Trip Planner/`; keeping this repository to one project
+folder means automated Actions checks will not run unless repository-root
+workflow metadata is deliberately added. Run the documented checks locally in
+the meantime.
 
 Contributors should not force-push shared branches or include secrets in commits.
 

@@ -11,7 +11,7 @@ contribution flow is:
 3. Keep the change scoped and add focused tests for changed behavior.
 4. Run relevant backend/frontend checks.
 5. Open a pull request against `main`, describe provider/data limitations, and
-   wait for review and CI.
+   wait for review and requested local checks.
 6. Merge only after required checks and review pass.
 
 The source integration work was organized by responsibility in branches named
@@ -29,7 +29,7 @@ branch is `main`.
 | Member 2 — Travel Tools | `travel_tools/`: destination discovery, travel providers, weather, routing, accommodation discovery, and budget |
 | Member 3 — Backend & Database | `api/`, `backend/`: HTTP contracts, services, SQLite, migrations, persistence |
 | Member 4 — Frontend | `frontend/`: React pages/components, API client, Fieldnotes experience |
-| Shared integration | Cross-layer contracts, configuration, docs, automated tests, and CI |
+| Shared integration | Cross-layer contracts, configuration, docs, automated tests, and verification |
 
 These are role labels; no unverified personal names are attributed.
 
@@ -81,10 +81,15 @@ npm test
 npm run build
 ```
 
-The CI workflow at `.github/workflows/backend-tests.yml` runs these checks
-without calling live providers. `npm run build` performs `tsc -b` before the
-Vite bundle build. The optional live Groq test is excluded from normal CI and
-may use provider quota.
+`npm run build` performs `tsc -b` before the Vite bundle build. The optional
+live Groq test is not part of routine validation and may use provider quota.
+
+This repository intentionally keeps all project files under `Trip Planner/`.
+GitHub Actions only discovers workflow files under the repository-root
+`.github/workflows/`, so there is no automated Actions workflow in this
+single-folder layout. Run the checks above locally. If automated CI is later
+required, add a clearly documented repository-level workflow; do not place a
+workflow under this project folder and claim GitHub will execute it.
 
 ## Review checklist
 
@@ -116,8 +121,8 @@ Before changing the schema:
 
 ## Release and operations
 
-Review Actions on the proposed commit and confirm the exact branch/remote
-before publishing. Do not force-push shared history. Store production
-credentials in the deployment platform's secret manager, set restrictive
-`CORS_ORIGINS`, confirm provider usage/attribution policies, and deploy an
-authenticated/data-isolated backend before serving multiple users.
+Review the local checks and confirm the exact branch/remote before publishing.
+Do not force-push shared history. Store production credentials in the
+deployment platform's secret manager, set restrictive `CORS_ORIGINS`, confirm
+provider usage/attribution policies, and deploy an authenticated/data-isolated
+backend before serving multiple users.
