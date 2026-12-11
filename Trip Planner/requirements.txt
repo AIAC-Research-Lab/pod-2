@@ -1,0 +1,9 @@
+groq>=0.11.0
+fastapi>=0.110,<1
+langgraph>=1.0.0,<2.0
+pycountry>=24.6.1
+python-dotenv>=1.0.0
+pytest>=8.0
+httpx>=0.27,<1
+requests
+uvicorn>=0.27,<1

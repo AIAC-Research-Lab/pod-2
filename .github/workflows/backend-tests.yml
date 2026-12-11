@@ -1,0 +1,62 @@
+name: Project tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Trip Planner/**"
+      - ".github/workflows/backend-tests.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Trip Planner/**"
+      - ".github/workflows/backend-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Trip Planner
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: "Trip Planner/requirements.txt"
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Compile Python packages
+        run: python -m compileall -q api backend ai_agent travel_tools tests scripts
+
+      - name: Run Python tests
+        run: python -m pytest tests -v
+
+      - name: Run isolated backend demonstration
+        run: python -m scripts.demo_backend
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: "Trip Planner/frontend/package-lock.json"
+
+      - name: Install frontend dependencies
+        working-directory: Trip Planner/frontend
+        run: npm ci
+
+      - name: Run frontend tests
+        working-directory: Trip Planner/frontend
+        run: npm test
+
+      - name: Type-check and build frontend
+        working-directory: Trip Planner/frontend
+        run: npm run build
